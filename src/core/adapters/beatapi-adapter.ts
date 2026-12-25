@@ -1,3 +1,4 @@
+import { extendedModelParameterShape } from '@/core/effects/extended-model-parameters';
 import { z } from 'zod';
 
 import { getBeatCanvasProviderServerConfig } from '@/core/beatcanvas/providers/provider-config';
@@ -148,7 +149,6 @@ const inputSchema = z.object({
   aspect_ratio: z.string().optional(),
   wmDuration: z.string().optional(),
   wmOutputQuality: z.string().optional(),
-  wmSound: z.boolean().optional(),
   mode: z.enum(['quality', 'fast', 'lite']).optional(),
   image_urls: z.array(z.string().url()).optional(),
   image_url: z.string().url().optional(),
@@ -160,37 +160,7 @@ const inputSchema = z.object({
   sourceVideoDurationSeconds: z.number().positive().optional(),
   characterOrientation: z.enum(['image', 'video']).optional(),
   backgroundSource: z.enum(['input_image', 'input_video']).optional(),
-  seed: z.number().int().min(-1).max(4_294_967_295).optional(),
-  task_type: z.enum(['auto', 'reference', 'edit', 'extend']).optional(),
-  output_format: z.enum(['mp4', 'mov']).optional(),
-  return_last_frame: z.boolean().optional(),
-  draft: z.boolean().optional(),
-  draft_task_id: z.string().trim().min(1).max(200).optional(),
-  audio_prompt: z.string().trim().min(1).max(2000).optional(),
-  keyframes: z
-    .array(
-      z
-        .object({
-          timestamp: z.number().min(0).max(30),
-          prompt: z.string().trim().min(1).max(2000),
-        })
-        .strict()
-    )
-    .min(1)
-    .max(20)
-    .optional(),
-  scenes: z
-    .array(
-      z
-        .object({
-          prompt: z.string().trim().min(1).max(2000),
-          duration: z.number().int().min(4).max(30),
-        })
-        .strict()
-    )
-    .min(1)
-    .max(10)
-    .optional(),
+  ...extendedModelParameterShape,
 });
 
 export const validateBeatApiTaskInput = ({
@@ -312,9 +282,8 @@ const mapMotionControlResolution = (value: string | undefined) =>
     : '720p';
 
 const mapVeoQuality = (mode: string | undefined) => {
-  if (mode === 'fast') return 'Fast';
-  if (mode === 'lite') return 'Lite';
-  return 'Quality';
+  // BeatAPI retired the quality tier on 2026-12-12 (410).
+  return mode === 'lite' ? 'lite' : 'fast';
 };
 
 const mapVeoResolution = (value: string | undefined) => {
@@ -969,11 +938,7 @@ export const buildBeatApiTaskRequest = ({
     if (input.scenes?.length) body.scenes = input.scenes;
   } else if (model === 'veo-3.1') {
     body.resolution = mapVeoResolution(input.wmOutputQuality);
-    const requestedQuality = mapVeoQuality(input.mode);
-    body.quality =
-      references.mode === 'reference' && requestedQuality === 'Quality'
-        ? 'Fast'
-        : requestedQuality;
+    body.quality = mapVeoQuality(input.mode);
   } else if (model === 'kling-3') {
     body.resolution = mapKlingResolution(input.wmOutputQuality);
     body.sound = input.wmSound ?? true;

@@ -17,6 +17,7 @@ import {
   canvasOperationSchema,
   editorOperationSchema,
 } from '@/core/commands/schema';
+import { MAX_CARD_REFERENCES } from '@/core/beatcanvas/canvas-types';
 import { persistExternalCommandWithConflictRetry } from '@/core/commands/conflict-retry';
 import { continueFromTailFrame } from '@/core/projects/continue-from-tail-frame';
 import { extractProjectVideoFrame } from '@/core/projects/extract-project-video-frame';
@@ -969,7 +970,7 @@ export function createBeatDesignMcpServer() {
         mode: z.enum(['image', 'video', 'analysis']),
         modelId: idSchema,
         prompt: z.string().max(20_000),
-        references: z.array(generationReferenceSchema).max(70).default([]),
+        references: z.array(generationReferenceSchema).max(MAX_CARD_REFERENCES).default([]),
         parameters: z.record(z.string(), z.unknown()).default({}),
       }),
       annotations: { destructiveHint: false, idempotentHint: false },

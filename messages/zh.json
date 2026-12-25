@@ -328,6 +328,8 @@
           "language": "语种",
           "characterOrientation": "角色朝向",
           "backgroundSource": "背景来源",
+          "extraSettings": "其他设置",
+          "clearExtraSettings": "清除其他设置",
           "tokens": {
             "quality": "质量",
             "fast": "快速",

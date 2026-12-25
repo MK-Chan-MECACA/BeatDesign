@@ -164,6 +164,7 @@ export function useBeatCanvasDraftActions({
         quality: defaults.quality,
         characterOrientation: defaults.characterOrientation,
         backgroundSource: defaults.backgroundSource,
+        modelParameters: undefined,
         resultText: null,
         status: 'idle',
         error: null,
@@ -229,6 +230,9 @@ export function useBeatCanvasDraftActions({
         ...current,
         modelId: model.id,
         ...nextSettings,
+        // These settings belong to the previous model.
+        modelParameters:
+          current.modelId === model.id ? current.modelParameters : undefined,
         status: 'idle',
         error: null,
       }));
@@ -343,8 +347,17 @@ export function useBeatCanvasDraftActions({
     [updateEditableDraft]
   );
 
+  const handleDraftModelParametersClear = useCallback(
+    (draftId: string) =>
+      updateEditableDraft(draftId, () => ({ modelParameters: undefined }))(
+        undefined
+      ),
+    [updateEditableDraft]
+  );
+
   return {
     handleDraftAnalysisDepthChange,
+    handleDraftModelParametersClear,
     handleCreatePromptDraft,
     handleDraftBackgroundSourceChange,
     handleDraftAspectRatioChange,

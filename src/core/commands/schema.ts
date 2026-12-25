@@ -1,6 +1,10 @@
 import { z } from 'zod';
 
-import type { CanvasCard } from '@/core/beatcanvas/canvas-types';
+import {
+  MAX_CARD_REFERENCES,
+  type CanvasCard,
+} from '@/core/beatcanvas/canvas-types';
+import { extendedModelParametersSchema } from '@/core/effects/extended-model-parameters';
 import { normalizeTimelineDocument } from '@/core/editor/timeline-document';
 
 import { repairCanvasCardInput } from './canvas-card-repair';
@@ -99,7 +103,7 @@ const generationSnapshotSchema = z
     generationMode: generationModeSchema.optional(),
     analysisDepth: analysisDepthSchema.optional(),
     prompt: z.string().max(20_000).default(''),
-    referenceCardIds: z.array(commandIdSchema).max(70).default([]),
+    referenceCardIds: z.array(commandIdSchema).max(MAX_CARD_REFERENCES).default([]),
     workflowTemplateId: commandIdSchema.nullable().default(null),
     modelId: z.string().trim().max(200).default(''),
     aspectRatio: aspectRatioSchema.default('1:1'),
@@ -111,6 +115,7 @@ const generationSnapshotSchema = z
     quality: qualitySchema.default('standard'),
     characterOrientation: characterOrientationSchema.optional(),
     backgroundSource: backgroundSourceSchema.optional(),
+    modelParameters: extendedModelParametersSchema.optional(),
     resultText: z.string().max(100_000).nullable().optional(),
     capturedAt: z.string().trim().min(1).max(80),
     resolvedPrompt: z.string().max(20_000).optional(),
@@ -125,7 +130,7 @@ const generationSnapshotSchema = z
           })
           .strict()
       )
-      .max(20)
+      .max(MAX_CARD_REFERENCES)
       .optional(),
   })
   .strict();
@@ -141,7 +146,7 @@ const canvasCardCommonShape = {
   url: z.string().trim().max(4096).nullable().default(null),
   resultText: z.string().max(100_000).nullable().optional(),
   prompt: z.string().max(20_000).default(''),
-  referenceCardIds: z.array(commandIdSchema).max(70).default([]),
+  referenceCardIds: z.array(commandIdSchema).max(MAX_CARD_REFERENCES).default([]),
   workflowTemplateId: commandIdSchema.nullable().default(null),
   status: canvasCardStatusSchema.default('idle'),
   error: z.string().max(20_000).nullable().default(null),
@@ -155,6 +160,11 @@ const canvasCardCommonShape = {
   quality: qualitySchema.default('standard'),
   characterOrientation: characterOrientationSchema.optional(),
   backgroundSource: backgroundSourceSchema.optional(),
+  modelParameters: extendedModelParametersSchema
+    .optional()
+    .describe(
+      'Model settings such as seed, wmSound, task_type or scenes. Set only fields listed in the model parameterSchema.'
+    ),
   sourceGenerationId: commandIdSchema.nullable().default(null),
   sourceConfigCardId: commandIdSchema.nullable().optional(),
   generationRunId: commandIdSchema.nullable().optional(),
@@ -298,7 +308,7 @@ const legacyCanvasOperationSchema = z.discriminatedUnion('type', [
     .object({
       type: z.literal('place_card'),
       cardId: commandIdSchema,
-      sourceCardIds: z.array(commandIdSchema).max(20).optional(),
+      sourceCardIds: z.array(commandIdSchema).max(MAX_CARD_REFERENCES).optional(),
       side: z.enum(['left', 'right']).default('right'),
       offsetIndex: z.number().int().min(0).max(499).default(0),
     })
@@ -307,7 +317,7 @@ const legacyCanvasOperationSchema = z.discriminatedUnion('type', [
     .object({
       type: z.literal('set_references'),
       cardId: commandIdSchema,
-      referenceCardIds: z.array(commandIdSchema).max(70),
+      referenceCardIds: z.array(commandIdSchema).max(MAX_CARD_REFERENCES),
     })
     .strict(),
   z
@@ -319,7 +329,7 @@ const legacyCanvasOperationSchema = z.discriminatedUnion('type', [
       clipCount: z.number().int().min(0).max(10_000),
       lastRenderAssetId: commandIdSchema.nullable().optional(),
       lastRenderUrl: z.string().trim().max(4096).nullable().optional(),
-      referenceCardIds: z.array(commandIdSchema).max(20).optional(),
+      referenceCardIds: z.array(commandIdSchema).max(MAX_CARD_REFERENCES).optional(),
       frame: frameSchema.optional(),
     })
     .strict(),

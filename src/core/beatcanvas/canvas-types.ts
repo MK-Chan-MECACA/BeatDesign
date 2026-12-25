@@ -9,7 +9,11 @@ import type {
   WorkspaceOutputQuality,
   WorkspaceQualityOption,
 } from '@/core/effects/workspace-models';
+import type { ExtendedModelParameters } from '@/core/effects/extended-model-parameters';
 import type { VideoAnalysisDepth } from '@/core/effects/video-analysis';
+
+/** Largest model input set: 50 images, 10 videos and 10 audio clips. */
+export const MAX_CARD_REFERENCES = 70;
 
 export type CanvasCardMediaType = 'image' | 'video';
 export type CanvasReferenceMediaType = CanvasCardMediaType | 'audio';
@@ -57,6 +61,8 @@ type CanvasCardBase = {
   quality: WorkspaceQualityOption;
   characterOrientation?: WorkspaceCharacterOrientation;
   backgroundSource?: WorkspaceBackgroundSource;
+  /** Model settings without a dedicated control, reviewed with the card. */
+  modelParameters?: ExtendedModelParameters;
   sourceGenerationId: string | null;
   sourceConfigCardId?: string | null;
   generationRunId?: string | null;
@@ -89,6 +95,7 @@ export type CanvasGenerationSnapshot = Pick<
   | 'quality'
   | 'characterOrientation'
   | 'backgroundSource'
+  | 'modelParameters'
   | 'resultText'
 > & {
   type: CanvasCardMediaType;

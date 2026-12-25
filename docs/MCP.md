@@ -167,7 +167,10 @@ Generation tools accept a logical `modelId`, generic `parameters`, and Asset
 references. Call `bdesign_generation_models` or
 `bdesign_generation_model_get` before choosing parameters. Before calling
 `bdesign_generation_submit`, create and review a Canvas `generation` card, then
-pass its ID as `sourceCardId`. The tool rejects missing, busy, or mismatched
+pass its ID as `sourceCardId`. Save settings without a dedicated card field
+(such as `seed`, `wmSound`, `task_type`, `draft` or `scenes`) in the card's
+`modelParameters`, so they are visible for review; the submit call may repeat
+them but cannot add or change them. The tool rejects missing, busy, or mismatched
 nodes. It persists a visible pending `output` card before contacting the
 provider, then writes the provider task ID and status back to that card. A
 Canvas write failure therefore cannot leave a new paid request without a place

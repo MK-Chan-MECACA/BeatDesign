@@ -703,11 +703,10 @@ export const WORKSPACE_EFFECT_REGISTRY: readonly WorkspaceEffectRegistryEntry[] 
       defaultDuration: '8s',
       defaultOutputQuality: '720p',
       supportedOutputQualities: ['720p', '1080p', '4k'],
-      defaultMode: 'quality',
-      modeOptions: ['quality', 'fast', 'lite'],
+      defaultMode: 'fast',
+      modeOptions: ['fast', 'lite'],
       modelAliases: ['veo31', 'veo31-quality', 'veo31-fast', 'veo31-lite'],
       aliasDefaults: {
-        'veo31-quality': { defaultMode: 'quality' },
         'veo31-fast': { defaultMode: 'fast' },
         'veo31-lite': { defaultMode: 'lite' },
       },

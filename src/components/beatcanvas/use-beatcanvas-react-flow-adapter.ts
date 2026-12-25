@@ -1315,6 +1315,9 @@ export function useBeatCanvasReactFlowAdapter({
           ...(draftCard.backgroundSource
             ? { backgroundSource: draftCard.backgroundSource }
             : {}),
+          ...(draftCard.modelParameters
+            ? { modelParameters: draftCard.modelParameters }
+            : {}),
           resultText: draftCard.resultText ?? null,
           capturedAt: new Date().toISOString(),
         },

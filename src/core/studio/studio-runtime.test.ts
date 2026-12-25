@@ -40,7 +40,7 @@ test('builds a text-to-video request without inventing a second backend', () => 
 test('passes Veo quality mode and resolution through the shared studio input', () => {
   const veo = getStudioModels('video').find((item) => item.id === 'veo-3.1');
   assert.ok(veo);
-  assert.deepEqual(veo.modeOptions, ['quality', 'fast', 'lite']);
+  assert.deepEqual(veo.modeOptions, ['fast', 'lite']);
   assert.deepEqual(
     buildStudioEffectInput({
       media: 'video',

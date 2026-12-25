@@ -1,6 +1,10 @@
 import { z } from 'zod';
-import type { CanvasCard } from '@/core/beatcanvas/canvas-types';
+import {
+  MAX_CARD_REFERENCES,
+  type CanvasCard,
+} from '@/core/beatcanvas/canvas-types';
 import { buildTextCard } from '@/core/beatcanvas/text-nodes';
+import { extendedModelParametersSchema } from '@/core/effects/extended-model-parameters';
 import type { ProjectSnapshotShapeFrame } from '@/core/projects/project-snapshot';
 
 const id = z
@@ -80,12 +84,13 @@ const configurationSchema = z
     quality: z.enum(['standard', 'high', 'low', 'medium']).optional(),
     characterOrientation: z.enum(['image', 'video']).optional(),
     backgroundSource: z.enum(['input_image', 'input_video']).optional(),
+    modelParameters: extendedModelParametersSchema.optional(),
   })
   .strict();
 const consumerSchema = z
   .object({
     stepId: id,
-    order: z.number().int().min(0).max(19),
+    order: z.number().int().min(0).max(MAX_CARD_REFERENCES - 1),
     role: role.optional(),
   })
   .strict();
@@ -127,7 +132,7 @@ const definitionSchema = z
           .object({
             fromStepId: id,
             toStepId: id,
-            order: z.number().int().min(0).max(19),
+            order: z.number().int().min(0).max(MAX_CARD_REFERENCES - 1),
           })
           .strict()
       )
@@ -389,6 +394,7 @@ export function captureTemplate(
         'quality',
         'characterOrientation',
         'backgroundSource',
+        'modelParameters',
       ] as const) {
         if (card[key] !== undefined)
           Object.assign(configuration, { [key]: card[key] });
@@ -734,8 +740,10 @@ export function applyTemplateSlotBinding({
       }
     }
     references.push(...internalReferences);
-    if (references.length > 20)
-      throw new Error('A template consumer supports at most 20 references.');
+    if (references.length > MAX_CARD_REFERENCES)
+      throw new Error(
+        `A template consumer supports at most ${MAX_CARD_REFERENCES} references.`
+      );
     return { ...card, referenceCardIds: references };
   });
   return { cards: nextCards, instance: { ...instance, slotBindings } };

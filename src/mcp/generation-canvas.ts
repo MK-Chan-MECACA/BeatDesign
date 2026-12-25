@@ -1,3 +1,5 @@
+import { isDeepStrictEqual } from 'node:util';
+
 import {
   getCanvasGenerationMode,
   type CanvasCard,
@@ -12,6 +14,7 @@ import {
 } from '@/core/commands/generation-contract';
 import type { CanvasOperation } from '@/core/commands/canvas-commands';
 import { resolveWorkspaceEffectProviderModelVariant } from '@/core/effects/effect-registry';
+import { resolveDraftMode } from '@/core/effects/model-parameters';
 import type { GenerationModelDescriptor } from '@/core/generation-providers';
 
 type GenerationSubmitInput = Omit<
@@ -48,9 +51,6 @@ const isRecord = (value: unknown): value is Record<string, unknown> =>
 const hasSchemaField = (schema: unknown, field: string) =>
   isRecord(schema) && Object.prototype.hasOwnProperty.call(schema, field);
 
-const sameValue = (left: unknown, right: unknown) =>
-  JSON.stringify(left) === JSON.stringify(right);
-
 const toComparableReferences = (
   references: AssetFirstGenerationRequest['references']
 ) => references.map(({ assetId, role }) => ({ assetId, role }));
@@ -77,7 +77,7 @@ function buildReviewedParameters({
   setIfSupported('wmOutputQuality', card.outputQuality);
   setIfSupported('quality', card.quality);
   setIfSupported('size', card.quality);
-  setIfSupported('mode', card.mode);
+  setIfSupported('mode', resolveDraftMode(card));
   setIfSupported('language', card.language);
   setIfSupported('characterOrientation', card.characterOrientation);
   setIfSupported('backgroundSource', card.backgroundSource);
@@ -89,6 +89,13 @@ function buildReviewedParameters({
     })
   );
   setIfSupported('analysis_depth', card.analysisDepth ?? 'standard');
+
+  for (const [field, value] of Object.entries(card.modelParameters ?? {})) {
+    if (value !== undefined && !hasSchemaField(schema, field)) {
+      throw new Error(`Model ${card.modelId} does not support ${field}.`);
+    }
+    setIfSupported(field, value);
+  }
 
   for (const [field, value] of Object.entries(descriptor.defaultParameters)) {
     if (hasSchemaField(schema, field) && reviewed[field] === undefined) {
@@ -108,10 +115,10 @@ function buildReviewedParameters({
   for (const [field, value] of Object.entries(submitted)) {
     if (!(field in reviewed)) {
       throw new Error(
-        `Generation parameter ${field} is not represented by the reviewed Canvas node.`
+        `Generation parameter ${field} is not represented by the reviewed Canvas node. Save it in the card's modelParameters first.`
       );
     }
-    if (!sameValue(value, reviewed[field])) {
+    if (!isDeepStrictEqual(value, reviewed[field])) {
       throw new Error(
         `Generation parameter ${field} does not match the reviewed Canvas node.`
       );
@@ -208,7 +215,7 @@ export function prepareCanvasGenerationSubmission({
   }
   if (
     submitted.references.length > 0 &&
-    !sameValue(
+    !isDeepStrictEqual(
       toComparableReferences(submitted.references),
       toComparableReferences(references)
     )
@@ -264,6 +271,9 @@ export function prepareCanvasGenerationSubmission({
       quality: sourceCard.quality,
       characterOrientation: sourceCard.characterOrientation,
       backgroundSource: sourceCard.backgroundSource,
+      ...(sourceCard.modelParameters
+        ? { modelParameters: sourceCard.modelParameters }
+        : {}),
       resultText: sourceCard.resultText ?? null,
       capturedAt,
     },

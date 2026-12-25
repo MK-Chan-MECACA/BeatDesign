@@ -59,7 +59,7 @@ test('Veo 3.1 registry schema exposes quality mode and resolution', () => {
   const mode = veo.mode as { values?: string[] };
   const quality = veo.wmOutputQuality as { values?: string[] };
 
-  assert.deepEqual(mode.values, ['quality', 'fast', 'lite']);
+  assert.deepEqual(mode.values, ['fast', 'lite']);
   assert.deepEqual(quality.values, ['720p', '1080p', '4k']);
 });
 
