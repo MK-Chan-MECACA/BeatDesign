@@ -328,6 +328,8 @@
           "language": "言語",
           "characterOrientation": "人物の向き",
           "backgroundSource": "背景ソース",
+          "extraSettings": "その他の設定",
+          "clearExtraSettings": "その他の設定をクリア",
           "tokens": {
             "quality": "品質",
             "fast": "高速",

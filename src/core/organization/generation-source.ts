@@ -17,6 +17,7 @@ import type { ProjectOrganizationDocument } from './organization-document';
 import {
   buildDraftModelParameters,
   hasModelParameter,
+  resolveDraftMode,
 } from '@/core/effects/model-parameters';
 import {
   getWorkspaceEffectReferenceInputDefaults,
@@ -81,7 +82,7 @@ function reviewedParameters(
   };
   // These fields are also represented by reviewed Canvas controls for models that expose them.
   set('wmDuration', card.duration);
-  set('mode', card.mode);
+  set('mode', resolveDraftMode(card));
   set('size', card.quality);
   set('language', card.language);
   set(

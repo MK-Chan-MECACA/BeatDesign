@@ -287,7 +287,7 @@ test('normalizes MiniMax H3 text defaults and Veo reference quality', () => {
     'https://example.com/location.png',
     'https://example.com/style.png',
   ]);
-  assert.equal(veo.body.quality, 'Fast');
+  assert.equal(veo.body.quality, 'fast');
 });
 
 test('rejects parameter combinations BeatAPI does not support', () => {
@@ -521,7 +521,7 @@ test('maps Veo 3.1 quality tiers and resolution into BeatAPI fields', () => {
       prompt: 'Coastal sunrise',
       aspect_ratio: '16:9',
       resolution: '1080p',
-      quality: 'Fast',
+      quality: 'fast',
     }
   );
   assert.equal(
@@ -530,7 +530,7 @@ test('maps Veo 3.1 quality tiers and resolution into BeatAPI fields', () => {
       model: 'veo-3.1',
       input: { prompt: 'Storyboard draft', mode: 'lite', wmOutputQuality: '4k' },
     }).body.quality,
-    'Lite'
+    'lite'
   );
 });
 

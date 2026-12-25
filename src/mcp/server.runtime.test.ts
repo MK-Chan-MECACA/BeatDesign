@@ -10,6 +10,7 @@ import {
 } from '@/core/commands/schema';
 import { applyEditorOperations } from '@/core/commands/editor-commands';
 import { createTimelineDocument } from '@/core/editor/timeline-document';
+import { normalizeProjectSnapshotDocument } from '@/core/projects/project-snapshot';
 import { listGenerationModelDescriptors } from '@/core/generation-providers';
 
 import { BEATDESIGN_MCP_TOOL_NAMES } from './tools';
@@ -497,5 +498,43 @@ test('organization MCP round trip persists folders, de-duplicates Assets and cre
       maxRetries: 10,
       retryDelay: 100,
     });
+  }
+});
+
+test('a card keeps 50 references and its model settings when saved', () => {
+  const card = {
+    id: 'generation-1',
+    kind: 'generation',
+    type: 'video',
+    name: 'Many references',
+    modelId: 'happywan-2.0',
+    prompt: 'Combine these images',
+    referenceCardIds: Array.from({ length: 50 }, (_, index) => `ref-${index}`),
+    modelParameters: {
+      seed: 7,
+      scenes: [{ prompt: 'Scene 1', duration: 10 }],
+    },
+  };
+  const parsed = canvasOperationSchema.parse({ type: 'upsert_card', card });
+  assert.equal(parsed.type, 'upsert_card');
+  const [saved] = normalizeProjectSnapshotDocument({
+    version: 3,
+    cards: [parsed.card],
+    frames: {},
+  }).cards;
+  assert.deepEqual(saved.referenceCardIds, card.referenceCardIds);
+  assert.deepEqual(saved.modelParameters, card.modelParameters);
+  for (const invalid of [
+    { modelParameters: { unknown_setting: 1 } },
+    { modelParameters: { seed: 'seven' } },
+    { referenceCardIds: Array.from({ length: 71 }, (_, i) => `ref-${i}`) },
+  ]) {
+    assert.equal(
+      canvasOperationSchema.safeParse({
+        type: 'upsert_card',
+        card: { ...card, ...invalid },
+      }).success,
+      false
+    );
   }
 });

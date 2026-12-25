@@ -71,6 +71,8 @@ type CanvasLabels = {
   durationLabel: string;
   characterOrientationLabel: string;
   backgroundSourceLabel: string;
+  extraSettingsLabel: string;
+  clearExtraSettingsLabel: string;
   languageLabel: string;
   uploadImageLabel: string;
   uploadVideoLabel: string;
@@ -196,6 +198,7 @@ export type BeatCanvasFrontLayerValue = {
   ) => void;
   onDraftLanguageChange: (draftId: string, language: WorkspaceLanguage) => void;
   onDraftModeChange: (draftId: string, mode: WorkspaceModelMode) => void;
+  onDraftModelParametersClear: (draftId: string) => void;
   onDraftVariantChange: (
     draftId: string,
     variant: WorkspaceModelVariant

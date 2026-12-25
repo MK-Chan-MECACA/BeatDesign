@@ -111,6 +111,8 @@ const labels = {
   generatingStatusLabel: 'Generating',
   readyStatusLabel: 'Ready',
   failedStatusLabel: 'Failed',
+  extraSettingsLabel: 'Extra settings',
+  clearExtraSettingsLabel: 'Clear extra settings',
 };
 
 test('default composer renders the prompt input inline with the character count and close control', () => {

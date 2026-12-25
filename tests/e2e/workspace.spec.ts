@@ -218,6 +218,23 @@ test('an open or reopened tab gets the current build when a project is opened', 
   await expect(page.locator('.react-flow')).toBeVisible();
 });
 
+test('Agent-set model settings are visible and clearable in the Canvas composer', async ({ page, request }) => {
+  const id = await project(request, 'Extra settings QA');
+  await mcp(request, 'bdesign_canvas_apply', { projectId: id, operations: [{ type: 'upsert_card', frame: { x: 200, y: 160, w: 420, h: 236 }, card: {
+    id: 'qa-extra', kind: 'generation', type: 'video', name: 'Extra settings', prompt: 'Reviewed prompt', modelId: 'seedance-2', modelParameters: { seed: 4242 },
+  } }] });
+  const saved = async () => (await (await request.get(`/api/app/projects/${id}/snapshot`)).json()).document.cards[0].modelParameters;
+  expect(await saved()).toEqual({ seed: 4242 });
+  await page.goto(`/canvas/${id}`);
+  await page.locator('[data-card-id="qa-extra"]').hover();
+  await page.getByRole('button', { name: /Extra settings/ }).click();
+  await expect(page.getByText('4242')).toBeVisible();
+  await expect(page.getByText('+1', { exact: true })).toBeVisible();
+  await page.screenshot({ path: 'test-results/canvas-extra-settings.png' });
+  await page.getByRole('button', { name: 'Clear extra settings' }).click();
+  await expect.poll(saved).toBeUndefined();
+});
+
 test('Local image media renders and exports MP4 without a provider key', async ({ page, request }) => {
   const id = await project(request, 'Local media QA');
   const uploaded = await request.post(`/api/app/projects/${id}/assets`, {

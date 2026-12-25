@@ -2,6 +2,8 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
 
+import type { CanvasGenerationCard } from '@/core/beatcanvas/canvas-types';
+
 import { BEATDESIGN_MCP_TOOL_NAMES } from './tools';
 import {
   buildCanvasGenerationStatusOperations,
@@ -280,4 +282,59 @@ test('MCP advertises concrete Canvas and Editor operation schemas', () => {
   assert.match(source, /z\.array\(canvasOperationSchema\)/);
   assert.match(source, /z\.array\(editorOperationSchema\)/);
   assert.doesNotMatch(source, /operations:\s*z\.array\(z\.unknown\(\)\)/);
+});
+
+test('Canvas generation planning sends settings saved on the reviewed node', () => {
+  const plan = (
+    card: Partial<CanvasGenerationCard>,
+    parameters: Record<string, unknown> = {}
+  ) =>
+    prepareCanvasGenerationSubmission({
+      cards: [{ ...reviewedGenerationCard, ...card }],
+      sourceCardId: reviewedGenerationCard.id,
+      submitted: {
+        mode: 'video',
+        modelId: card.modelId ?? 'video-model',
+        prompt: 'A reviewed prompt',
+        references: [],
+        parameters,
+      },
+      descriptor: {
+        ...videoDescriptor,
+        id: card.modelId ?? 'video-model',
+        parameterSchema: {
+          ...videoDescriptor.parameterSchema,
+          seed: { type: 'number' },
+          scenes: { type: 'any' },
+        },
+      },
+      outputCardId: 'output:test',
+      generationRunId: 'run:test',
+      capturedAt: '2026-12-25T00:00:00.000Z',
+    });
+  const modelParameters = {
+    seed: 7,
+    scenes: [{ prompt: 'Scene 1', duration: 10 }],
+  };
+  // Key order inside a submitted value is not a change.
+  const accepted = plan(
+    { modelParameters },
+    { seed: 7, scenes: [{ duration: 10, prompt: 'Scene 1' }] }
+  );
+  assert.equal(accepted.request.parameters.seed, 7);
+  assert.deepEqual(accepted.request.parameters.scenes, modelParameters.scenes);
+  assert.deepEqual(
+    accepted.outputCard.generationSnapshot.modelParameters,
+    modelParameters
+  );
+  assert.throws(() => plan({}, { seed: 7 }), /not represented/);
+  assert.throws(() => plan({ modelParameters }, { seed: 8 }), /does not match/);
+  assert.throws(
+    () => plan({ modelParameters: { draft: true } }),
+    /does not support draft/
+  );
+  assert.equal(
+    plan({ modelId: 'veo-3.1', mode: 'quality' }).request.parameters.mode,
+    'fast'
+  );
 });

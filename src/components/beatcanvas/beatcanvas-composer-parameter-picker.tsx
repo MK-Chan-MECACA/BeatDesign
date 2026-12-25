@@ -49,6 +49,7 @@ export function BeatCanvasComposerParameterPicker({
   onDraftDurationChange,
   onDraftLanguageChange,
   onDraftModeChange,
+  onDraftModelParametersClear,
   onDraftOutputQualityChange,
   onDraftQualityChange,
   onDraftVariantChange,
@@ -86,6 +87,7 @@ export function BeatCanvasComposerParameterPicker({
   onDraftDurationChange: (draftId: string, duration: WorkspaceDuration) => void;
   onDraftLanguageChange: (draftId: string, language: WorkspaceLanguage) => void;
   onDraftModeChange: (draftId: string, mode: WorkspaceModelMode) => void;
+  onDraftModelParametersClear?: (draftId: string) => void;
   onDraftOutputQualityChange: (
     draftId: string,
     quality: WorkspaceOutputQuality
@@ -113,6 +115,9 @@ export function BeatCanvasComposerParameterPicker({
   visibleParameterSummaryTokens: string[];
 }) {
   const isBatchTone = tone === 'batch';
+  const extraSettings = Object.entries(
+    activeDraftCard.modelParameters ?? {}
+  ).filter(([, value]) => value !== undefined);
   const commitSelection = (applyChange: () => void) =>
     commitComposerParameterSelection({ applyChange, onOpenChange });
 
@@ -170,6 +175,15 @@ export function BeatCanvasComposerParameterPicker({
             </span>
           ))}
         </span>
+        {extraSettings.length > 0 ? (
+          <span
+            title={`${labels.extraSettingsLabel}: ${extraSettings.map(([key]) => key).join(', ')}`}
+            className="shrink-0 text-[12px] font-medium text-white"
+          >
+            <span aria-hidden="true">+{extraSettings.length}</span>
+            <span className="sr-only">{labels.extraSettingsLabel}</span>
+          </span>
+        ) : null}
         <ChevronDown
           className={cn(
             'pointer-events-none size-3.5 shrink-0 transition-transform duration-200',
@@ -434,6 +448,40 @@ export function BeatCanvasComposerParameterPicker({
                     </button>
                   ))}
                 </div>
+              </section>
+            ) : null}
+
+            {onDraftModelParametersClear && extraSettings.length > 0 ? (
+              <section className="space-y-1.5">
+                <p className={composerSectionLabelClassName}>
+                  {labels.extraSettingsLabel}
+                </p>
+                <dl className="max-h-40 space-y-1 overflow-y-auto text-[12px]">
+                  {extraSettings.map(([key, value]) => (
+                    <div key={key} className="flex gap-2">
+                      <dt className="shrink-0 text-[var(--beat-text-2)]">
+                        {key}
+                      </dt>
+                      <dd className="min-w-0 break-words text-white">
+                        {typeof value === 'string'
+                          ? value
+                          : JSON.stringify(value)}
+                      </dd>
+                    </div>
+                  ))}
+                </dl>
+                <button
+                  type="button"
+                  disabled={isDraftBusy}
+                  onClick={() =>
+                    commitSelection(() =>
+                      onDraftModelParametersClear(activeDraftCard.id)
+                    )
+                  }
+                  className={getParameterChipClassName(false)}
+                >
+                  {labels.clearExtraSettingsLabel}
+                </button>
               </section>
             ) : null}
           </div>

@@ -1,4 +1,8 @@
-import type { CanvasCard } from '@/core/beatcanvas/canvas-types';
+import {
+  MAX_CARD_REFERENCES,
+  type CanvasCard,
+} from '@/core/beatcanvas/canvas-types';
+import { extendedModelParametersSchema } from '@/core/effects/extended-model-parameters';
 import {
   normalizeCanvasOrganization,
   validateCanvasOrganization,
@@ -7,7 +11,6 @@ import {
 
 export const MAX_PROJECT_SNAPSHOT_BYTES = 2 * 1024 * 1024;
 const MAX_PROJECT_SNAPSHOT_CARDS = 200;
-const MAX_CARD_REFERENCES = 20;
 const MAX_ID_CHARS = 200;
 const MAX_NAME_CHARS = 500;
 const MAX_PROMPT_CHARS = 20_000;
@@ -291,6 +294,10 @@ const normalizeCard = (value: unknown): CanvasCard | null => {
       value.backgroundSource === 'input_video'
         ? value.backgroundSource
         : undefined,
+    // Parsing also fixes key order, so saved and local copies compare equal.
+    modelParameters: extendedModelParametersSchema.safeParse(
+      value.modelParameters
+    ).data,
     sourceGenerationId:
       typeof value.sourceGenerationId === 'string'
         ? value.sourceGenerationId

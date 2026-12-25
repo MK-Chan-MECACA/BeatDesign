@@ -4,6 +4,7 @@ import {
   getGenerationPromptMaxChars,
   truncatePromptToMaxChars,
 } from '@/core/effects/validation';
+import { resolveDraftMode } from '@/core/effects/model-parameters';
 import { VIDEO_ANALYSIS_MODEL_ID } from '@/core/effects/video-analysis';
 import {
   findWorkspaceModelOption,
@@ -104,6 +105,7 @@ export function BeatCanvasFrontLayer() {
     onDraftDurationChange,
     onDraftLanguageChange,
     onDraftModeChange,
+    onDraftModelParametersClear,
     onDraftModelChange,
     onDraftOutputQualityChange,
     onDraftPromptChange,
@@ -466,6 +468,13 @@ export function BeatCanvasFrontLayer() {
     selectedAspectRatioOptions,
     selectedModel,
   ]);
+
+  // A saved card can hold a mode its model has since retired.
+  useEffect(() => {
+    if (!activeDraftCard || isDraftBusy) return;
+    const mode = resolveDraftMode(activeDraftCard);
+    if (mode !== activeDraftCard.mode) onDraftModeChange(activeDraftCard.id, mode);
+  }, [activeDraftCard, isDraftBusy, onDraftModeChange]);
 
   const promptCharacterCount = countPromptCharacters(promptInputValue);
   const activePromptPlaceholder = isAnalysisDraft
@@ -1063,6 +1072,7 @@ export function BeatCanvasFrontLayer() {
                   onDraftDurationChange={onDraftDurationChange}
                   onDraftLanguageChange={onDraftLanguageChange}
                   onDraftModeChange={onDraftModeChange}
+                  onDraftModelParametersClear={onDraftModelParametersClear}
                   onDraftOutputQualityChange={onDraftOutputQualityChange}
                   onDraftQualityChange={onDraftQualityChange}
                   onDraftVariantChange={onDraftVariantChange}

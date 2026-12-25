@@ -119,14 +119,14 @@ test('BeatAPI-backed models are the default image and video canvas choices', () 
   );
 });
 
-test('Veo 3.1 exposes Lite, Fast, and Quality as composer modes', () => {
+test('Veo 3.1 exposes only the Fast and Lite modes BeatAPI still accepts', () => {
   const veo = findWorkspaceModelOption(
     getWorkspaceModelsByType('ai-video'),
     'veo-3.1'
   );
 
-  assert.equal(veo?.defaultMode, 'quality');
-  assert.deepEqual(veo?.modeOptions, ['quality', 'fast', 'lite']);
+  assert.equal(veo?.defaultMode, 'fast');
+  assert.deepEqual(veo?.modeOptions, ['fast', 'lite']);
   assert.deepEqual(veo?.supportedOutputQualities, ['720p', '1080p', '4k']);
 });
 

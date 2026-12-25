@@ -1,4 +1,7 @@
-import type { CanvasCard } from '@/core/beatcanvas/canvas-types';
+import {
+  MAX_CARD_REFERENCES,
+  type CanvasCard,
+} from '@/core/beatcanvas/canvas-types';
 import { parseLocalProjectAssetUrl } from '@/core/projects/local-project-asset-url';
 import { z } from 'zod';
 
@@ -37,7 +40,7 @@ export const assetFirstGenerationRequestSchema = z
           })
           .strict()
       )
-      .max(20)
+      .max(MAX_CARD_REFERENCES)
       .optional(),
     references: z
       .array(
@@ -49,7 +52,7 @@ export const assetFirstGenerationRequestSchema = z
           })
           .strict()
       )
-      .max(70)
+      .max(MAX_CARD_REFERENCES)
       .default([]),
     parameters: z.record(z.string(), z.unknown()).default({}),
   })

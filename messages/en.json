@@ -328,6 +328,8 @@
           "language": "Language",
           "characterOrientation": "Character orientation",
           "backgroundSource": "Background source",
+          "extraSettings": "Extra settings",
+          "clearExtraSettings": "Clear extra settings",
           "tokens": {
             "quality": "Quality",
             "fast": "Fast",

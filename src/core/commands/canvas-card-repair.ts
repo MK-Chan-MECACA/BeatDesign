@@ -1,3 +1,4 @@
+import { MAX_CARD_REFERENCES } from '@/core/beatcanvas/canvas-types';
 import { normalizeProjectSnapshotCard } from '@/core/projects/project-snapshot';
 
 const ASPECT_RATIOS = new Set([
@@ -99,6 +100,7 @@ export function repairCanvasCardInput(value: unknown) {
         quality: pick(card.generationSnapshot.quality, QUALITIES, 'standard'),
         characterOrientation: card.generationSnapshot.characterOrientation,
         backgroundSource: card.generationSnapshot.backgroundSource,
+        modelParameters: card.generationSnapshot.modelParameters,
         resultText: card.generationSnapshot.resultText,
         resolvedPrompt: card.generationSnapshot.resolvedPrompt,
         textReferences: card.generationSnapshot.textReferences,
@@ -123,11 +125,24 @@ export function repairCanvasCardInput(value: unknown) {
           mode: pick(card.mode, MODES, 'quality'),
           variant: pick(card.variant, VARIANTS, 'standard'),
           quality: pick(card.quality, QUALITIES, 'standard'),
+          modelParameters: card.modelParameters,
           capturedAt: new Date().toISOString(),
         }
       : card.generationSnapshot;
+  const input = value as {
+    modelParameters?: unknown;
+    referenceCardIds?: unknown;
+  };
   return {
     ...card,
+    // Keep the caller's value where normalizing would silently drop data, so
+    // the schema rejects it instead.
+    modelParameters: input.modelParameters,
+    referenceCardIds:
+      Array.isArray(input.referenceCardIds) &&
+      input.referenceCardIds.length > MAX_CARD_REFERENCES
+        ? input.referenceCardIds
+        : card.referenceCardIds,
     name,
     duration,
     language,

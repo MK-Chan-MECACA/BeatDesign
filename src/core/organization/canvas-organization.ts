@@ -1,5 +1,8 @@
 import { z } from 'zod';
-import type { CanvasCard } from '../beatcanvas/canvas-types';
+import {
+  MAX_CARD_REFERENCES,
+  type CanvasCard,
+} from '../beatcanvas/canvas-types';
 import { applyTemplateSlotBinding } from '../workflows/workflow-template';
 import {
   arrangeGroups,
@@ -59,7 +62,7 @@ export const elementBindingSchema = z
     versionId: id,
     assetId: id,
     referenceCardId: id,
-    order: z.number().int().min(0).max(19),
+    order: z.number().int().min(0).max(MAX_CARD_REFERENCES - 1),
     role,
     reviewedAgainstCurrentVersionId: id,
   })
@@ -76,7 +79,7 @@ export const templateSlotDefinitionSchema = z
         z
           .object({
             stepId: id,
-            order: z.number().int().min(0).max(19),
+            order: z.number().int().min(0).max(MAX_CARD_REFERENCES - 1),
             role: role.optional(),
           })
           .strict()
@@ -245,8 +248,10 @@ export function validateCanvasOrganization(
     }
   }
   for (const card of document.cards) {
-    if (card.referenceCardIds.length > 20)
-      throw new Error('A Canvas card can contain at most 20 references.');
+    if (card.referenceCardIds.length > MAX_CARD_REFERENCES)
+      throw new Error(
+        `A Canvas card can contain at most ${MAX_CARD_REFERENCES} references.`
+      );
     if (
       card.referenceCardIds.some((referenceId) =>
         Boolean(organization.groups[referenceId])
@@ -264,7 +269,7 @@ const bindShape = {
   versionId: id,
   assetId: id,
   referenceCardId: id,
-  order: z.number().int().min(0).max(19),
+  order: z.number().int().min(0).max(MAX_CARD_REFERENCES - 1),
   role,
   reviewedAgainstCurrentVersionId: id.optional(),
 };

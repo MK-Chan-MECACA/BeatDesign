@@ -59,6 +59,8 @@ export function useCanvasComposerLabels(): CanvasLabels {
         'canvas.composer.characterOrientation'
       ),
       backgroundSourceLabel: studioT('canvas.composer.backgroundSource'),
+      extraSettingsLabel: studioT('canvas.composer.extraSettings'),
+      clearExtraSettingsLabel: studioT('canvas.composer.clearExtraSettings'),
       languageLabel: studioT('canvas.composer.language'),
       uploadImageLabel: studioT('actions.uploadImage'),
       uploadVideoLabel: studioT('actions.uploadVideo'),

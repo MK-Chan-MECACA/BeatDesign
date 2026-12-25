@@ -10,6 +10,10 @@ All notable changes to BeatDesign are documented in this file.
 
 - Open projects in the current version after an update. A tab left open kept running the previous version while moving between pages, and a reopened tab could bring it back from the browser's saved copy.
 
+- Raise every Canvas, template and MCP reference limit from 20 to 70, matching the largest model limit. Saving a card no longer drops references after the 20th.
+- Add `modelParameters` to generation cards so Agents can use settings without a dedicated control (`seed`, `wmSound`, `task_type`, `draft`, `scenes` and others). The Canvas composer lists them as extra settings that can be cleared before submission.
+- Remove Veo 3.1's `quality` mode, which BeatAPI retired on 2026-12-12. Older cards that still hold it use `fast`.
+
 - Close dedicated SQLite command connections explicitly after commit/rollback, keeping unrelated reads isolated. Startup and packaged migrations use owned connections, avoiding Windows file locks retained by detached driver transactions.
 
 - Remove the unused shadcn generator CLI and its obsolete dependency tree; full dependency audit reports zero advisories. CI now checks development dependencies as well as production dependencies. Existing UI components and their configuration are unchanged.
