@@ -216,7 +216,21 @@ export async function preflightAssetFirstGeneration(source: unknown) {
       `Model ${generation.modelId} does not support ${generation.mode} generation.`
     );
   }
-  const prompt = validateGenerationPrompt(generation.prompt, getGenerationPromptConstraints({ modelId: generation.modelId }));
+  const hasDraftTaskId =
+    typeof generation.parameters.draft_task_id === 'string' &&
+    generation.parameters.draft_task_id.trim().length > 0 &&
+    Boolean(
+      descriptor.parameterSchema &&
+        typeof descriptor.parameterSchema === 'object' &&
+        'draft_task_id' in descriptor.parameterSchema
+    );
+  const promptConstraints = getGenerationPromptConstraints({
+    modelId: generation.modelId,
+  });
+  const prompt = validateGenerationPrompt(
+    generation.prompt,
+    hasDraftTaskId ? { ...promptConstraints, required: false } : promptConstraints
+  );
   if (!prompt.ok) throw new Error(prompt.code === 'PROMPT_TOO_LONG' ? `Prompt must be ${prompt.maxChars} characters or fewer.` : 'Prompt is required.');
   const uniqueAssets = new Map<
     string,

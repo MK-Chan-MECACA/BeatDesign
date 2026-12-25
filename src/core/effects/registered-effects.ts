@@ -118,6 +118,39 @@ const buildInputSchema = (entry: WorkspaceEffectRegistryEntry) => {
   if (entry.supportsSeed) {
     schema.seed = { type: 'number', required: false };
   }
+  if (entry.supportsAudioToggle) {
+    schema.wmSound = { type: 'boolean', required: false };
+  }
+  if (entry.supportedTaskTypes?.length) {
+    schema.task_type = {
+      type: 'enum',
+      required: false,
+      values: entry.supportedTaskTypes,
+    };
+  }
+  if (entry.supportedOutputFormats?.length) {
+    schema.output_format = {
+      type: 'enum',
+      required: false,
+      values: entry.supportedOutputFormats,
+    };
+  }
+  if (entry.supportsReturnLastFrame) {
+    schema.return_last_frame = { type: 'boolean', required: false };
+  }
+  if (entry.supportsDraft) {
+    schema.draft = { type: 'boolean', required: false };
+    schema.draft_task_id = { type: 'string', required: false };
+  }
+  if (entry.supportsAudioPrompt) {
+    schema.audio_prompt = { type: 'string', required: false };
+  }
+  if (entry.supportsKeyframes) {
+    schema.keyframes = optionalAnyField;
+  }
+  if (entry.supportsScenes) {
+    schema.scenes = optionalAnyField;
+  }
   if (mediaSchema && mediaSchema.image.max > 0) {
     schema.image_urls = entry.requiresImageInput
       ? { type: 'any', required: true }

@@ -969,7 +969,7 @@ export function createBeatDesignMcpServer() {
         mode: z.enum(['image', 'video', 'analysis']),
         modelId: idSchema,
         prompt: z.string().max(20_000),
-        references: z.array(generationReferenceSchema).max(20).default([]),
+        references: z.array(generationReferenceSchema).max(70).default([]),
         parameters: z.record(z.string(), z.unknown()).default({}),
       }),
       annotations: { destructiveHint: false, idempotentHint: false },
