@@ -22,6 +22,9 @@ import '@fontsource-variable/space-grotesk';
 import '@/styles/globals.css';
 
 export const Route = createRootRoute({
+  // A page names one build's files. If the browser keeps a copy, reopening a
+  // tab after an update brings the old build back until a manual reload.
+  headers: () => ({ 'cache-control': 'no-store' }),
   head: () => {
     const appUrl = appConfig.app_url || '';
     return {

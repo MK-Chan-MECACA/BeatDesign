@@ -271,6 +271,9 @@ export function WorkspacePage({
                         projectId: project.id,
                         mode: project.lastWorkspaceMode,
                       })}
+                      // A tab left open across an update still runs the old
+                      // build, so open projects with a full page load.
+                      reloadDocument
                       aria-label={copy.openProject(name)}
                       className="block"
                     >

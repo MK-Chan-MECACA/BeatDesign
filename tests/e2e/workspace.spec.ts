@@ -205,6 +205,19 @@ test('Canvas composer tags image references inside a long Chinese prompt', async
   }).toBe('照片 @Image9');
 });
 
+test('an open or reopened tab gets the current build when a project is opened', async ({ page, request }) => {
+  for (const path of ['/', '/canvas', '/zh/canvas', '/no-such-page']) {
+    expect((await request.get(path)).headers()['cache-control'], path).toBe('no-store');
+  }
+
+  const id = await project(request, 'Opened after an update');
+  await page.goto('/zh/projects');
+  const documentLoad = page.waitForRequest((sent) => sent.isNavigationRequest() && sent.url().endsWith(`/zh/canvas/${id}`));
+  await page.locator(`a[href="/zh/canvas/${id}"]`).click();
+  await documentLoad;
+  await expect(page.locator('.react-flow')).toBeVisible();
+});
+
 test('Local image media renders and exports MP4 without a provider key', async ({ page, request }) => {
   const id = await project(request, 'Local media QA');
   const uploaded = await request.post(`/api/app/projects/${id}/assets`, {
