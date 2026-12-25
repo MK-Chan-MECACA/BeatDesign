@@ -113,7 +113,7 @@ test('HappyHorse requires image input and publishes that requirement to agents',
   });
 });
 
-test('MiniMax H3 Max preserves ordered frames, upper-case resolution, and seed', () => {
+test('MiniMax H3 Max preserves ordered frames, lowercase resolution, and seed', () => {
   const request = buildBeatApiTaskRequest({
     effectType: 1,
     model: 'minimax-h3-max-turbo',
@@ -138,7 +138,7 @@ test('MiniMax H3 Max preserves ordered frames, upper-case resolution, and seed',
       'https://media.beatapi.io/last.png',
     ],
     duration: 5,
-    resolution: '480P',
+    resolution: '480p',
     seed: 42,
   });
 });

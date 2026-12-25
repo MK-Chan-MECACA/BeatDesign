@@ -49,7 +49,7 @@ export const assetFirstGenerationRequestSchema = z
           })
           .strict()
       )
-      .max(20)
+      .max(70)
       .default([]),
     parameters: z.record(z.string(), z.unknown()).default({}),
   })

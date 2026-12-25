@@ -34,7 +34,7 @@ export type WorkspaceMediaSchema = {
 
 export type WorkspaceMediaSlotUrls = Array<string | null>;
 
-const MAX_REFERENCE_IMAGE_SLOTS = 30;
+const MAX_REFERENCE_IMAGE_SLOTS = 50;
 const MAX_REFERENCE_VIDEO_SLOTS = 10;
 const MAX_REFERENCE_AUDIO_SLOTS = 10;
 
@@ -183,10 +183,55 @@ export const WORKSPACE_MEDIA_SCHEMAS = {
     video: createVideoContractSection('seedance-2-mini', 'reference-video'),
     audio: createVideoContractSection('seedance-2-mini', 'reference-audio'),
   },
+  'seedance-2-beta': {
+    image: createVideoContractSection('seedance-2-beta', 'reference-image'),
+    video: emptySection,
+    audio: createVideoContractSection('seedance-2-beta', 'reference-audio'),
+  },
+  'seedance-2-fast-beta': {
+    image: createVideoContractSection('seedance-2-fast-beta', 'reference-image'),
+    video: createVideoContractSection('seedance-2-fast-beta', 'reference-video'),
+    audio: createVideoContractSection('seedance-2-fast-beta', 'reference-audio'),
+  },
   'seedance-2.5': {
     image: createVideoContractSection('seedance-2.5', 'reference-image'),
     video: createVideoContractSection('seedance-2.5', 'reference-video'),
     audio: createVideoContractSection('seedance-2.5', 'reference-audio'),
+  },
+  'seedance-2.5-beta': {
+    image: createVideoContractSection('seedance-2.5-beta', 'reference-image'),
+    video: createVideoContractSection('seedance-2.5-beta', 'reference-video'),
+    audio: createVideoContractSection('seedance-2.5-beta', 'reference-audio'),
+  },
+  'seedance-2.5-flash': {
+    image: createVideoContractSection('seedance-2.5-flash', 'reference-image'),
+    video: createVideoContractSection('seedance-2.5-flash', 'reference-video'),
+    audio: createVideoContractSection('seedance-2.5-flash', 'reference-audio'),
+  },
+  'seedance-2.5-flash-beta': {
+    image: createVideoContractSection('seedance-2.5-flash-beta', 'reference-image'),
+    video: createVideoContractSection('seedance-2.5-flash-beta', 'reference-video'),
+    audio: createVideoContractSection('seedance-2.5-flash-beta', 'reference-audio'),
+  },
+  'seedance-2.6': {
+    image: createVideoContractSection('seedance-2.6', 'reference-image'),
+    video: createVideoContractSection('seedance-2.6', 'reference-video'),
+    audio: createVideoContractSection('seedance-2.6', 'reference-audio'),
+  },
+  'seedance-2.6-beta': {
+    image: createVideoContractSection('seedance-2.6-beta', 'reference-image'),
+    video: createVideoContractSection('seedance-2.6-beta', 'reference-video'),
+    audio: createVideoContractSection('seedance-2.6-beta', 'reference-audio'),
+  },
+  'seedance-2.6-flash': {
+    image: createVideoContractSection('seedance-2.6-flash', 'reference-image'),
+    video: createVideoContractSection('seedance-2.6-flash', 'reference-video'),
+    audio: createVideoContractSection('seedance-2.6-flash', 'reference-audio'),
+  },
+  'seedance-2.6-flash-beta': {
+    image: createVideoContractSection('seedance-2.6-flash-beta', 'reference-image'),
+    video: createVideoContractSection('seedance-2.6-flash-beta', 'reference-video'),
+    audio: createVideoContractSection('seedance-2.6-flash-beta', 'reference-audio'),
   },
   'minimax-h3': {
     image: createVideoContractSection('minimax-h3', 'reference-image'),
@@ -202,6 +247,21 @@ export const WORKSPACE_MEDIA_SCHEMAS = {
     image: createVideoContractSection('wan-3.0-prime', 'reference-image'),
     video: createVideoContractSection('wan-3.0-prime', 'reference-video'),
     audio: createVideoContractSection('wan-3.0-prime', 'reference-audio'),
+  },
+  'happywan': {
+    image: createVideoContractSection('happywan', 'reference-image'),
+    video: createVideoContractSection('happywan', 'reference-video'),
+    audio: createVideoContractSection('happywan', 'reference-audio'),
+  },
+  'happywan-prime': {
+    image: createVideoContractSection('happywan-prime', 'reference-image'),
+    video: createVideoContractSection('happywan-prime', 'reference-video'),
+    audio: createVideoContractSection('happywan-prime', 'reference-audio'),
+  },
+  'happywan-beta': {
+    image: createVideoContractSection('happywan-beta', 'reference-image'),
+    video: createVideoContractSection('happywan-beta', 'reference-video'),
+    audio: createVideoContractSection('happywan-beta', 'reference-audio'),
   },
   'happyhorse-1.0': {
     image: createVideoContractSection('happyhorse-1.0', 'reference-image'),
@@ -227,6 +287,41 @@ export const WORKSPACE_MEDIA_SCHEMAS = {
     image: createVideoContractSection('veo-3.1', 'reference-image'),
     video: emptySection,
     audio: emptySection,
+  },
+  'gemini-omni-1.1-flash': {
+    image: createVideoContractSection('gemini-omni-1.1-flash', 'reference-image'),
+    video: createVideoContractSection('gemini-omni-1.1-flash', 'reference-video'),
+    audio: emptySection,
+  },
+  'gemini-omni-1.2-flash': {
+    image: createVideoContractSection('gemini-omni-1.2-flash', 'reference-image'),
+    video: createVideoContractSection('gemini-omni-1.2-flash', 'reference-video'),
+    audio: emptySection,
+  },
+  'kling-v4-flash': {
+    image: createVideoContractSection('kling-v4-flash', 'reference-image'),
+    video: createVideoContractSection('kling-v4-flash', 'reference-video'),
+    audio: emptySection,
+  },
+  'kling-v4.5-preview': {
+    image: firstLastFrameSection,
+    video: emptySection,
+    audio: emptySection,
+  },
+  'magi-2': {
+    image: createVideoContractSection('magi-2', 'reference-image'),
+    video: createVideoContractSection('magi-2', 'reference-video'),
+    audio: createVideoContractSection('magi-2', 'reference-audio'),
+  },
+  'pixverse-v7': {
+    image: createVideoContractSection('pixverse-v7', 'reference-image'),
+    video: createVideoContractSection('pixverse-v7', 'reference-video'),
+    audio: createVideoContractSection('pixverse-v7', 'reference-audio'),
+  },
+  'muse-video-2': {
+    image: createVideoContractSection('muse-video-2', 'reference-image'),
+    video: createVideoContractSection('muse-video-2', 'reference-video'),
+    audio: createVideoContractSection('muse-video-2', 'reference-audio'),
   },
   'grok-imagine-video-1.5': {
     image: createVideoContractSection(

@@ -34,22 +34,111 @@ const VIDEO_MODELS = new Set([
   'minimax-h3-fast',
   'minimax-h3-normal',
   'kling-v4',
+  'kling-v4-flash',
+  'kling-v4.5-preview',
   'seedance-2',
+  'seedance-2-beta',
   'seedance-2-fast',
+  'seedance-2-fast-beta',
   'seedance-2-mini',
   'veo-3.1',
+  'gemini-omni-1.1-flash',
+  'gemini-omni-1.2-flash',
   'seedance-2.5',
+  'seedance-2.5-beta',
+  'seedance-2.5-flash',
+  'seedance-2.5-flash-beta',
+  'seedance-2.6',
+  'seedance-2.6-beta',
+  'seedance-2.6-flash',
+  'seedance-2.6-flash-beta',
   'kling-3',
   'kling-2.6-motion-control',
   'kling-3-motion-control',
   'grok-imagine-video-1.5',
   'wan-3.0',
   'wan-3.0-prime',
+  'happywan',
+  'happywan-prime',
+  'happywan-beta',
   'happyhorse-1.0',
   'happyhorse-1.1',
   'minimax-h3-max',
   'minimax-h3-max-turbo',
+  'magi-2',
+  'pixverse-v7',
+  'muse-video-2',
 ]);
+
+const SEEDANCE_OFFICIAL_MODELS = new Set([
+  'seedance-2',
+  'seedance-2-fast',
+  'seedance-2-mini',
+  'seedance-2.5',
+  'seedance-2.5-flash',
+  'seedance-2.6',
+  'seedance-2.6-flash',
+]);
+
+const SEEDANCE_BETA_MODELS = new Set([
+  'seedance-2-beta',
+  'seedance-2-fast-beta',
+  'seedance-2.5-beta',
+  'seedance-2.5-flash-beta',
+  'seedance-2.6-beta',
+  'seedance-2.6-flash-beta',
+]);
+
+const HAPPYWAN_OFFICIAL_MODELS = new Set(['happywan', 'happywan-prime']);
+const GEMINI_OMNI_MODELS = new Set([
+  'gemini-omni-1.1-flash',
+  'gemini-omni-1.2-flash',
+]);
+const RETURN_LAST_FRAME_MODELS = new Set([
+  'seedance-2',
+  'seedance-2-fast',
+  'seedance-2-mini',
+  'seedance-2.5',
+  'seedance-2.5-flash',
+]);
+const OUTPUT_FORMAT_MODELS = new Set(['seedance-2.5', 'seedance-2.5-flash']);
+const TASK_TYPE_MODELS = new Set([
+  'seedance-2.5',
+  'seedance-2.6',
+  'seedance-2.6-flash',
+  'happywan',
+  'happywan-prime',
+  'muse-video-2',
+]);
+const DRAFT_MODELS = new Set(['seedance-2.5', 'kling-v4.5-preview']);
+const ALWAYS_AUDIO_MODELS = new Set([
+  ...SEEDANCE_BETA_MODELS,
+  'happywan-beta',
+  'pixverse-v7',
+]);
+const NO_FRAME_MODELS = new Set([
+  'kling-v4',
+  ...SEEDANCE_BETA_MODELS,
+  'happywan-beta',
+  'pixverse-v7',
+  'muse-video-2',
+]);
+const SEED_LIMITS: Record<string, readonly [number, number]> = {
+  'qwen-image-2.1': [0, 2_147_483_647],
+  'minimax-h3-normal': [0, 4_294_967_295],
+  'minimax-h3-max': [0, 4_294_967_295],
+  'minimax-h3-max-turbo': [0, 4_294_967_295],
+  happywan: [0, 2_147_483_647],
+  'happywan-prime': [0, 2_147_483_647],
+  'magi-2': [0, 2_147_483_647],
+  'seedance-2': [-1, 4_294_967_295],
+  'seedance-2-fast': [-1, 4_294_967_295],
+  'seedance-2-mini': [-1, 4_294_967_295],
+  'seedance-2.5': [-1, 4_294_967_295],
+  'seedance-2.5-flash': [-1, 4_294_967_295],
+  'seedance-2.6': [-1, 4_294_967_295],
+  'seedance-2.6-flash': [-1, 4_294_967_295],
+};
 
 const BEATAPI_REQUEST_TIMEOUT_MS = 30_000;
 const MAX_BEATAPI_RESPONSE_BYTES = 1_000_000;
@@ -71,7 +160,37 @@ const inputSchema = z.object({
   sourceVideoDurationSeconds: z.number().positive().optional(),
   characterOrientation: z.enum(['image', 'video']).optional(),
   backgroundSource: z.enum(['input_image', 'input_video']).optional(),
-  seed: z.number().int().min(0).optional(),
+  seed: z.number().int().min(-1).max(4_294_967_295).optional(),
+  task_type: z.enum(['auto', 'reference', 'edit', 'extend']).optional(),
+  output_format: z.enum(['mp4', 'mov']).optional(),
+  return_last_frame: z.boolean().optional(),
+  draft: z.boolean().optional(),
+  draft_task_id: z.string().trim().min(1).max(200).optional(),
+  audio_prompt: z.string().trim().min(1).max(2000).optional(),
+  keyframes: z
+    .array(
+      z
+        .object({
+          timestamp: z.number().min(0).max(30),
+          prompt: z.string().trim().min(1).max(2000),
+        })
+        .strict()
+    )
+    .min(1)
+    .max(20)
+    .optional(),
+  scenes: z
+    .array(
+      z
+        .object({
+          prompt: z.string().trim().min(1).max(2000),
+          duration: z.number().int().min(4).max(30),
+        })
+        .strict()
+    )
+    .min(1)
+    .max(10)
+    .optional(),
 });
 
 export const validateBeatApiTaskInput = ({
@@ -141,11 +260,44 @@ const mapImageResolution = (value: string | undefined) => {
   return '1K';
 };
 
-const mapMinimaxResolution = (value: string | undefined) =>
-  value?.toLowerCase() === '2k' ? '2K' : '768P';
+const mapVideoResolution = (
+  value: string | undefined,
+  fallback: string
+) => {
+  const normalized = value?.toLowerCase();
+  if (!normalized) return fallback;
+  if (normalized === '4k') return '4K';
+  if (normalized === '2k') return '2K';
+  return normalized;
+};
 
-const mapMinimaxMaxResolution = (value: string | undefined) =>
-  value?.toLowerCase() === '480p' ? '480P' : '768P';
+const mapMinimaxResolution = (value: string | undefined) => {
+  const normalized = value?.toLowerCase();
+  if (normalized === '2k') return '2K';
+  if (normalized === '480p' || normalized === '1080p') return normalized;
+  return '768p';
+};
+
+const mapMinimaxMaxResolution = (value: string | undefined) => {
+  const normalized = value?.toLowerCase();
+  if (normalized === '480p' || normalized === '1080p') return normalized;
+  return '768p';
+};
+
+const validateModelSeed = (model: string, seed: number | undefined) => {
+  if (seed === undefined) return;
+  const limits = SEED_LIMITS[model];
+  if (!limits) {
+    throw new Error(`${model} does not support seed`);
+  }
+  const [min, max] = limits;
+  if (model === 'qwen-image-2.1' && seed > max) {
+    throw new Error('Qwen Image 2.1 seed must not exceed 2147483647');
+  }
+  if (seed < min || seed > max) {
+    throw new Error(`${model} seed must be between ${min} and ${max}`);
+  }
+};
 
 const mapKlingResolution = (value: string | undefined) => {
   const quality = value?.toLowerCase();
@@ -167,7 +319,7 @@ const mapVeoQuality = (mode: string | undefined) => {
 
 const mapVeoResolution = (value: string | undefined) => {
   const quality = value?.toLowerCase();
-  if (quality === '4k') return '4k';
+  if (quality === '4k') return '4K';
   if (quality === '1080p') return '1080p';
   return '720p';
 };
@@ -271,7 +423,11 @@ const resolveVideoReferenceFields = ({
     return { mode: 'image', fields: { images } } as const;
   }
 
-  if (model === 'minimax-h3-max' || model === 'minimax-h3-max-turbo') {
+  if (
+    model === 'minimax-h3-max' ||
+    model === 'minimax-h3-max-turbo' ||
+    model === 'kling-v4.5-preview'
+  ) {
     assertAtMost(`${model} frame input`, images.length, 2);
     if (videoUrls.length || audioUrls.length) {
       throw new Error(`${model} does not support reference video or audio`);
@@ -285,6 +441,11 @@ const resolveVideoReferenceFields = ({
   const requestedFrames = resolveExplicitFrameImages({ prompt, images });
   if (model === 'kling-v4' && requestedFrames) {
     throw new Error('Kling 4 frame mode is not yet supported in this workspace; use reference images instead');
+  }
+  if (NO_FRAME_MODELS.has(model) && requestedFrames) {
+    throw new Error(
+      `${model} does not support first or last frame mode; use reference images instead`
+    );
   }
   const frameImages = requestedFrames;
   if (frameImages && (videoUrls.length || audioUrls.length)) {
@@ -321,8 +482,13 @@ const resolveVideoReferenceFields = ({
   }
 
   if (frameImages) {
-    if (model === 'grok-imagine-video-1.5' && frameImages.length !== 1) {
-      throw new Error('Grok Imagine Video 1.5 supports one first frame only');
+    if (
+      (model === 'grok-imagine-video-1.5' || model === 'kling-v4-flash') &&
+      frameImages.length !== 1
+    ) {
+      throw new Error(
+        `${model === 'kling-v4-flash' ? 'Kling V4 Flash' : 'Grok Imagine Video 1.5'} supports one first frame only`
+      );
     }
     return {
       mode: frameImages.length === 2 ? 'frames' : 'image',
@@ -331,6 +497,15 @@ const resolveVideoReferenceFields = ({
   }
 
   if (model === 'kling-v4' && images.length + videoUrls.length + audioUrls.length > 15) throw new Error('Kling 4 accepts at most 15 total references');
+  if (model === 'muse-video-2' && images.length + videoUrls.length + audioUrls.length > 20) {
+    throw new Error('Muse Video 2 accepts at most 20 total references');
+  }
+  if (model === 'pixverse-v7' && images.length === 0 && videoUrls.length === 0) {
+    throw new Error('PixVerse V7 requires at least one reference image or video');
+  }
+  if (GEMINI_OMNI_MODELS.has(model) && videoUrls.length > 0 && images.length === 0) {
+    throw new Error(`${model} reference_videos require at least one image in reference_images`);
+  }
 
   const usesReferenceMode =
     images.length > 0 || videoUrls.length > 0 || audioUrls.length > 0;
@@ -407,9 +582,7 @@ export const buildBeatApiTaskRequest = ({
     if (!IMAGE_MODELS.has(model)) {
       throw new Error(`Unsupported BeatAPI image model: ${model}`);
     }
-    if (model === 'qwen-image-2.1' && input.seed !== undefined && input.seed > 2147483647) {
-      throw new Error('Qwen Image 2.1 seed must not exceed 2147483647');
-    }
+    validateModelSeed(model, input.seed);
     assertAtMost(model, images.length, getBeatApiImageReferenceLimit(model));
     if (
       model === 'grok-imagine-image-2.0' &&
@@ -499,14 +672,114 @@ export const buildBeatApiTaskRequest = ({
     };
   }
 
+  validateModelSeed(model, input.seed);
+  if (input.draft !== undefined && !DRAFT_MODELS.has(model)) {
+    throw new Error(`${model} does not support draft mode`);
+  }
+  if (input.draft_task_id !== undefined && !DRAFT_MODELS.has(model)) {
+    throw new Error(`${model} does not support draft_task_id`);
+  }
+  if (input.draft && input.draft_task_id) {
+    throw new Error(`${model} cannot combine draft and draft_task_id`);
+  }
+  if (input.task_type !== undefined && !TASK_TYPE_MODELS.has(model)) {
+    throw new Error(`${model} does not support task_type`);
+  }
+  if (input.output_format !== undefined && !OUTPUT_FORMAT_MODELS.has(model)) {
+    throw new Error(`${model} does not support output_format`);
+  }
+  if (
+    input.return_last_frame !== undefined &&
+    !RETURN_LAST_FRAME_MODELS.has(model)
+  ) {
+    throw new Error(`${model} does not support return_last_frame`);
+  }
+  if (input.audio_prompt !== undefined && model !== 'muse-video-2') {
+    throw new Error(`${model} does not support audio_prompt`);
+  }
+  if (input.keyframes !== undefined && model !== 'muse-video-2') {
+    throw new Error(`${model} does not support keyframes`);
+  }
+  if (input.scenes !== undefined && model !== 'muse-video-2') {
+    throw new Error(`${model} does not support scenes`);
+  }
+  if (input.draft_task_id) {
+    if (
+      images.length > 0 ||
+      (input.video_urls?.length ?? 0) > 0 ||
+      (input.audio_urls?.length ?? 0) > 0
+    ) {
+      throw new Error(`${model} draft_task_id cannot be combined with media inputs`);
+    }
+    if (model === 'kling-v4.5-preview') {
+      const resolution = mapVideoResolution(input.wmOutputQuality, '1080p');
+      if (resolution !== '1080p') {
+        throw new Error('Kling 4.5 Preview draft_task_id only supports 1080p resolution');
+      }
+      return {
+        path: '/v1/videos/tasks',
+        body: {
+          model,
+          draft_task_id: input.draft_task_id,
+          resolution,
+        },
+      };
+    }
+    const resolution = mapVideoResolution(input.wmOutputQuality, '1080p');
+    if (resolution !== '1080p' && resolution !== '4K') {
+      throw new Error('Seedance 2.5 draft_task_id only supports 1080p or 4K resolution');
+    }
+    return {
+      path: '/v1/videos/tasks',
+      body: {
+        model,
+        draft_task_id: input.draft_task_id,
+        resolution,
+        ...(input.output_format ? { output_format: input.output_format } : {}),
+        ...(input.return_last_frame !== undefined
+          ? { return_last_frame: input.return_last_frame }
+          : {}),
+      },
+    };
+  }
+  if (input.draft) {
+    const requestedResolution = input.wmOutputQuality?.toLowerCase();
+    if (requestedResolution && requestedResolution !== '480p') {
+      throw new Error(`${model} draft mode requires 480p resolution`);
+    }
+  }
+  if (ALWAYS_AUDIO_MODELS.has(model) && input.wmSound === false) {
+    throw new Error(
+      `${model} always generates audio; wmSound false is not accepted`
+    );
+  }
+
   const duration = parseDuration(input.wmDuration);
+  const videoUrls = input.video_urls ?? [];
+  const audioUrls = input.audio_urls ?? [];
   const references = resolveVideoReferenceFields({
     model,
     prompt,
     images,
-    videoUrls: input.video_urls ?? [],
-    audioUrls: input.audio_urls ?? [],
+    videoUrls,
+    audioUrls,
   });
+  if (input.task_type) {
+    if (
+      (input.task_type === 'edit' || input.task_type === 'extend') &&
+      videoUrls.length === 0
+    ) {
+      throw new Error(`${model} task_type "${input.task_type}" requires a reference video`);
+    }
+    if (
+      input.task_type === 'reference' &&
+      images.length === 0 &&
+      videoUrls.length === 0 &&
+      audioUrls.length === 0
+    ) {
+      throw new Error(`${model} task_type "reference" requires reference inputs`);
+    }
+  }
   if (
     model === 'grok-imagine-video-1.5' &&
     input.wmOutputQuality === '1080p' &&
@@ -516,16 +789,60 @@ export const buildBeatApiTaskRequest = ({
       'Grok Imagine Video 1.5 1080p accepts at most one image'
     );
   }
+  if (HAPPYWAN_OFFICIAL_MODELS.has(model)) {
+    if (input.aspect_ratio === 'adaptive' && videoUrls.length === 0) {
+      throw new Error(
+        `${model} aspect_ratio "adaptive" requires at least one reference video`
+      );
+    }
+    if (
+      (input.task_type === 'edit' || input.task_type === 'extend') &&
+      input.aspect_ratio &&
+      input.aspect_ratio !== 'adaptive'
+    ) {
+      throw new Error(
+        `${model} task_type "${input.task_type}" only accepts omitted or adaptive aspect_ratio`
+      );
+    }
+  }
+  if (model === 'muse-video-2') {
+    const generateAudio = input.wmSound ?? true;
+    if (input.audio_prompt && generateAudio === false) {
+      throw new Error('Muse Video 2 audio_prompt cannot be combined with generate_audio false');
+    }
+    if (
+      input.keyframes?.length &&
+      (input.scenes?.length || input.task_type === 'extend')
+    ) {
+      throw new Error('Muse Video 2 keyframes cannot be combined with scenes or extend');
+    }
+    if (input.scenes?.length) {
+      if (input.task_type === 'edit' || input.task_type === 'extend') {
+        throw new Error('Muse Video 2 scenes work in generate mode only');
+      }
+      const totalSceneSeconds = input.scenes.reduce(
+        (sum, scene) => sum + scene.duration,
+        0
+      );
+      if (totalSceneSeconds > 300) {
+        throw new Error('Muse Video 2 scenes cannot exceed 300 total seconds');
+      }
+    }
+  }
   const aspectRatio =
     (model === 'minimax-h3' || model === 'minimax-h3-fast') &&
     references.mode === 'text' &&
     input.aspect_ratio === 'adaptive'
       ? '16:9'
-      : model === 'grok-imagine-video-1.5' && references.mode === 'image'
+      : (model === 'grok-imagine-video-1.5' || model === 'kling-v4-flash') &&
+          references.mode === 'image'
         ? undefined
-        : model === 'minimax-h3-max' || model === 'minimax-h3-max-turbo'
+        : model === 'magi-2' &&
+            (references.mode === 'image' || references.mode === 'frames')
           ? undefined
-          : input.aspect_ratio;
+          : model === 'minimax-h3-max' || model === 'minimax-h3-max-turbo'
+            ? undefined
+            : input.aspect_ratio;
   if (
     model === 'seedance-2' &&
     references.mode === 'reference' &&
@@ -551,17 +868,33 @@ export const buildBeatApiTaskRequest = ({
     ...(aspectRatio ? { aspect_ratio: aspectRatio } : {}),
   };
 
-  if (model !== 'veo-3.1') {
-    if (duration) body.duration = duration;
+  const omitDuration =
+    model === 'veo-3.1' ||
+    (HAPPYWAN_OFFICIAL_MODELS.has(model) && input.task_type === 'edit') ||
+    (model === 'muse-video-2' && Boolean(input.scenes?.length));
+  if (!omitDuration && duration) {
+    body.duration = duration;
   }
 
   if (model === 'minimax-h3' || model === 'minimax-h3-fast') {
-    body.resolution = mapMinimaxResolution(input.wmOutputQuality);
+    const resolution = mapMinimaxResolution(input.wmOutputQuality);
+    if (resolution === '2K' && duration !== undefined && duration > 15) {
+      throw new Error('MiniMax H3 2K supports durations up to 15 seconds');
+    }
+    body.resolution = resolution;
   } else if (model === 'minimax-h3-normal') {
-    body.resolution = input.wmOutputQuality || '768p';
+    body.resolution = mapVideoResolution(input.wmOutputQuality, '768p');
     if (input.seed !== undefined) body.seed = input.seed;
   } else if (model === 'kling-v4') {
-    body.resolution = input.wmOutputQuality || '720p';
+    body.resolution = mapVideoResolution(input.wmOutputQuality, '720p');
+  } else if (model === 'kling-v4-flash') {
+    body.resolution = '720p';
+  } else if (model === 'kling-v4.5-preview') {
+    body.resolution = input.draft
+      ? '480p'
+      : mapVideoResolution(input.wmOutputQuality, '1080p');
+    body.generate_audio = input.wmSound ?? true;
+    if (input.draft) body.draft = true;
   } else if (
     model === 'minimax-h3-max' ||
     model === 'minimax-h3-max-turbo'
@@ -574,15 +907,66 @@ export const buildBeatApiTaskRequest = ({
     model === 'happyhorse-1.0' ||
     model === 'happyhorse-1.1'
   ) {
-    body.resolution = input.wmOutputQuality || '720p';
-  } else if (model === 'seedance-2' || model === 'seedance-2-fast') {
-    body.resolution = input.wmOutputQuality || '720p';
+    body.resolution = mapVideoResolution(input.wmOutputQuality, '720p');
+  } else if (HAPPYWAN_OFFICIAL_MODELS.has(model)) {
+    body.resolution = mapVideoResolution(input.wmOutputQuality, '720p');
     body.generate_audio = input.wmSound ?? true;
-  } else if (model === 'seedance-2-mini') {
-    body.resolution = input.wmOutputQuality || '720p';
-  } else if (model === 'seedance-2.5') {
-    body.resolution = input.wmOutputQuality || '720p';
+    if (input.seed !== undefined) body.seed = input.seed;
+    if (input.task_type) body.task_type = input.task_type;
+  } else if (model === 'happywan-beta') {
+    const resolution = mapVideoResolution(input.wmOutputQuality, '720p');
+    if (resolution === '480p' && videoUrls.length > 0) {
+      if (duration !== undefined && duration < 5) {
+        throw new Error('HappyWan Beta 480p with reference videos requires duration 5-45 seconds');
+      }
+      if (aspectRatio === '21:9') {
+        throw new Error('HappyWan Beta 480p with reference videos does not support 21:9');
+      }
+    }
+    body.resolution = resolution;
+    body.generate_audio = true;
+  } else if (SEEDANCE_OFFICIAL_MODELS.has(model)) {
+    body.resolution = input.draft
+      ? '480p'
+      : mapVideoResolution(input.wmOutputQuality, '720p');
+    if (model !== 'seedance-2-mini') {
+      body.generate_audio = input.wmSound ?? true;
+    }
+    if (input.seed !== undefined) body.seed = input.seed;
+    if (input.output_format && OUTPUT_FORMAT_MODELS.has(model)) {
+      body.output_format = input.output_format;
+    }
+    if (
+      input.return_last_frame !== undefined &&
+      RETURN_LAST_FRAME_MODELS.has(model)
+    ) {
+      body.return_last_frame = input.return_last_frame;
+    }
+    if (input.task_type && TASK_TYPE_MODELS.has(model)) {
+      body.task_type = input.task_type;
+    }
+    if (input.draft && model === 'seedance-2.5') {
+      body.draft = true;
+    }
+  } else if (SEEDANCE_BETA_MODELS.has(model)) {
+    body.resolution = mapVideoResolution(input.wmOutputQuality, '720p');
+    body.generate_audio = true;
+  } else if (GEMINI_OMNI_MODELS.has(model)) {
+    body.resolution = mapVideoResolution(input.wmOutputQuality, '720p');
+  } else if (model === 'magi-2') {
+    body.resolution = '1080p';
     body.generate_audio = input.wmSound ?? true;
+    if (input.seed !== undefined) body.seed = input.seed;
+  } else if (model === 'pixverse-v7') {
+    body.resolution = mapVideoResolution(input.wmOutputQuality, '720p');
+    body.generate_audio = true;
+  } else if (model === 'muse-video-2') {
+    body.resolution = '720p';
+    body.generate_audio = input.wmSound ?? true;
+    if (input.audio_prompt) body.audio_prompt = input.audio_prompt;
+    if (input.task_type) body.task_type = input.task_type;
+    if (input.keyframes?.length) body.keyframes = input.keyframes;
+    if (input.scenes?.length) body.scenes = input.scenes;
   } else if (model === 'veo-3.1') {
     body.resolution = mapVeoResolution(input.wmOutputQuality);
     const requestedQuality = mapVeoQuality(input.mode);
@@ -594,7 +978,7 @@ export const buildBeatApiTaskRequest = ({
     body.resolution = mapKlingResolution(input.wmOutputQuality);
     body.sound = input.wmSound ?? true;
   } else if (model === 'grok-imagine-video-1.5') {
-    body.resolution = input.wmOutputQuality || '720p';
+    body.resolution = mapVideoResolution(input.wmOutputQuality, '720p');
   }
 
   return { path: '/v1/videos/tasks', body };

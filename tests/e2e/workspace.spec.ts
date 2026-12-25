@@ -212,15 +212,20 @@ test('Studio model picker and MCP discovery expose the updated catalog', async (
   await page.getByRole('button', { name: 'Media type' }).click();
   await page.getByRole('option', { name: 'Video', exact: true }).click();
   await page.getByRole('button', { name: 'Model', exact: true }).click();
-  for (const name of ['MiniMax H3 Fast', 'MiniMax H3 Normal', 'Kling 4']) {
+  for (const name of ['MiniMax H3 Fast', 'MiniMax H3 Normal', 'Kling 4', 'Seedance 2.6', 'HappyWan', 'Magi 2', 'PixVerse V7', 'Muse Video 2']) {
     await expect(page.getByRole('option', { name, exact: true })).toBeVisible();
   }
-  await expect(page.getByRole('option', { name: /HappyHorse|Motion Control/i })).toHaveCount(0);
+  await expect(page.getByRole('option', { name: /HappyHorse|Motion Control|Magi 2 Beta/i })).toHaveCount(0);
   const discovery = JSON.stringify(await mcp(request, 'bdesign_generation_models', { kind: 'video' }));
   expect(discovery).toContain('kling-v4');
   expect(discovery).toContain('minimax-h3-normal');
+  expect(discovery).toContain('seedance-2.6');
+  expect(discovery).toContain('happywan');
+  expect(discovery).toContain('pixverse-v7');
+  expect(discovery).toContain('muse-video-2');
   expect(discovery).not.toContain('happyhorse');
   expect(discovery).not.toContain('motion-control');
+  expect(discovery).not.toContain('magi-2-beta');
 });
 
 for (const locale of ['en', 'zh', 'ja'] as const) {

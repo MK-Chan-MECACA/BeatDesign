@@ -99,7 +99,7 @@ const generationSnapshotSchema = z
     generationMode: generationModeSchema.optional(),
     analysisDepth: analysisDepthSchema.optional(),
     prompt: z.string().max(20_000).default(''),
-    referenceCardIds: z.array(commandIdSchema).max(20).default([]),
+    referenceCardIds: z.array(commandIdSchema).max(70).default([]),
     workflowTemplateId: commandIdSchema.nullable().default(null),
     modelId: z.string().trim().max(200).default(''),
     aspectRatio: aspectRatioSchema.default('1:1'),
@@ -141,7 +141,7 @@ const canvasCardCommonShape = {
   url: z.string().trim().max(4096).nullable().default(null),
   resultText: z.string().max(100_000).nullable().optional(),
   prompt: z.string().max(20_000).default(''),
-  referenceCardIds: z.array(commandIdSchema).max(20).default([]),
+  referenceCardIds: z.array(commandIdSchema).max(70).default([]),
   workflowTemplateId: commandIdSchema.nullable().default(null),
   status: canvasCardStatusSchema.default('idle'),
   error: z.string().max(20_000).nullable().default(null),
@@ -307,7 +307,7 @@ const legacyCanvasOperationSchema = z.discriminatedUnion('type', [
     .object({
       type: z.literal('set_references'),
       cardId: commandIdSchema,
-      referenceCardIds: z.array(commandIdSchema).max(20),
+      referenceCardIds: z.array(commandIdSchema).max(70),
     })
     .strict(),
   z
